@@ -3,7 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import DateTimePicker, {
   DateTimePickerEvent,
 } from '@react-native-community/datetimepicker';
-import { useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Modal,
@@ -846,16 +846,39 @@ export default function TaskManagerScreen() {
                         Date choisie :{' '}
                         {formatISOToFrench(dateToLocalISO(selectedDate))}
                       </Text>
-                      <DateTimePicker
-                        value={selectedDate}
-                        mode="date"
-                        display="inline"
-                        locale="fr-FR"
-                        themeVariant="light"
-                        accentColor="#007AFF"
-                        onChange={onAddDateChange}
-                        style={styles.nativeCalendar}
-                      />
+                      {Platform.OS === 'web' ? (
+                        React.createElement('input', {
+                          type: 'date',
+                          value: dateToLocalISO(selectedDate),
+                          onChange: (event: any) => {
+                            if (event.target.value) {
+                              setSelectedDate(
+                                new Date(`${event.target.value}T12:00:00`)
+                              );
+                            }
+                          },
+                          style: {
+                            fontSize: 16,
+                            padding: 12,
+                            borderRadius: 10,
+                            border: '1px solid #D1D1D6',
+                            width: '90%',
+                            backgroundColor: '#F2F2F7',
+                            color: '#1C1C1E',
+                          },
+                        })
+                      ) : (
+                        <DateTimePicker
+                          value={selectedDate}
+                          mode="date"
+                          display="inline"
+                          locale="fr-FR"
+                          themeVariant="light"
+                          accentColor="#007AFF"
+                          onChange={onAddDateChange}
+                          style={styles.nativeCalendar}
+                        />
+                      )}
                     </View>
                   )}
                 </>
@@ -973,16 +996,37 @@ export default function TaskManagerScreen() {
                     Nouvelle date :{' '}
                     {formatISOToFrench(dateToLocalISO(rescheduleDate))}
                   </Text>
-                  <DateTimePicker
-                    value={rescheduleDate}
-                    mode="date"
-                    display="inline"
-                    locale="fr-FR"
-                    themeVariant="light"
-                    accentColor="#FF9500"
-                    onChange={onRescheduleDateChange}
-                    style={styles.nativeCalendar}
-                  />
+                  {Platform.OS === 'web' ? (
+                    React.createElement('input', {
+                      type: 'date',
+                      value: dateToLocalISO(rescheduleDate),
+                      onChange: (e: any) => {
+                        if (e.target.value) {
+                          setRescheduleDate(new Date(e.target.value + 'T12:00:00'));
+                        }
+                      },
+                      style: {
+                        fontSize: 16,
+                        padding: 12,
+                        borderRadius: 10,
+                        border: '1px solid #D1D1D6',
+                        width: '90%',
+                        backgroundColor: '#F2F2F7',
+                        color: '#1C1C1E',
+                      },
+                    })
+                  ) : (
+                    <DateTimePicker
+                      value={rescheduleDate}
+                      mode="date"
+                      display="inline"
+                      locale="fr-FR"
+                      themeVariant="light"
+                      accentColor="#FF9500"
+                      onChange={onRescheduleDateChange}
+                      style={styles.nativeCalendar}
+                    />
+                  )}
                 </View>
 
                 <View style={styles.rescheduleFooter}>
