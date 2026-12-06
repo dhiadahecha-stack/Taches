@@ -91,6 +91,9 @@ export default function TaskManagerScreen() {
   // État du Modal d'historique des tâches faites
   const [historyModalVisible, setHistoryModalVisible] = useState(false);
 
+  // État du menu d'export PDF
+  const [pdfModalVisible, setPdfModalVisible] = useState(false);
+
   // Chargement initial depuis la mémoire locale de l'iPhone
   useEffect(() => {
     const loadData = async () => {
@@ -285,6 +288,64 @@ export default function TaskManagerScreen() {
     setCompletedTasks([]);
   };
 
+  const exportCompletedTasksPdf = async () => {
+    if (Platform.OS !== 'web') return;
+
+    const [{ jsPDF }, { autoTable }] = await Promise.all([
+      import('jspdf'),
+      import('jspdf-autotable'),
+    ]);
+
+    const doc = new jsPDF();
+    doc.setFontSize(16);
+    doc.text('Taches faites', 14, 18);
+
+    autoTable(doc, {
+      startY: 24,
+      head: [['Titre de la tâche', 'Catégorie', 'Date']],
+      body: completedTasks.map((task) => [
+        task.title,
+        task.isFormation ? 'Formation' : 'Tâche générale',
+        task.completedDate,
+      ]),
+      styles: { fontSize: 9, cellPadding: 3 },
+      headStyles: { fillColor: [52, 199, 89] },
+      alternateRowStyles: { fillColor: [245, 245, 247] },
+    });
+
+    doc.save('taches-faites.pdf');
+    setPdfModalVisible(false);
+  };
+
+  const exportPendingTasksPdf = async () => {
+    if (Platform.OS !== 'web') return;
+
+    const [{ jsPDF }, { autoTable }] = await Promise.all([
+      import('jspdf'),
+      import('jspdf-autotable'),
+    ]);
+
+    const doc = new jsPDF();
+    doc.setFontSize(16);
+    doc.text('Taches non faites', 14, 18);
+
+    autoTable(doc, {
+      startY: 24,
+      head: [['Titre de la tâche', 'Catégorie', 'Date prévue']],
+      body: regularTasks.map((task) => [
+        task.title,
+        task.isFormation ? 'Formation' : 'Tâche générale',
+        task.isoDate ? formatISOToFrench(task.isoDate) : 'Pas de date précise',
+      ]),
+      styles: { fontSize: 9, cellPadding: 3 },
+      headStyles: { fillColor: [255, 149, 0] },
+      alternateRowStyles: { fillColor: [245, 245, 247] },
+    });
+
+    doc.save('taches-non-faites.pdf');
+    setPdfModalVisible(false);
+  };
+
   // --- FILTRAGE DES 4 LISTES ---
   const regularTasks = tasks.filter((t) => !t.isFormation);
   const todayTasks = regularTasks.filter((t) => t.isoDate === todayISO);
@@ -341,11 +402,22 @@ export default function TaskManagerScreen() {
     <SafeAreaView style={styles.safeArea}>
       <StatusBar barStyle="dark-content" />
       <View style={styles.container}>
-        {/* En-tête + Petite icône Tâches faites en haut à droite */}
+        {/* En-tête + actions PDF et tâches faites */}
         <View style={styles.header}>
-          <View>
-            <Text style={styles.dateSubtitle}>{todayDateFormatted}</Text>
-            <Text style={styles.mainTitle}>Mes Tâches</Text>
+          <View style={styles.headerLeft}>
+            <TouchableOpacity
+              style={styles.pdfIconBtn}
+              onPress={() => setPdfModalVisible(true)}
+              activeOpacity={0.75}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            >
+              <Ionicons name="document-text-outline" size={20} color="#FF3B30" />
+            </TouchableOpacity>
+
+            <View>
+              <Text style={styles.dateSubtitle}>{todayDateFormatted}</Text>
+              <Text style={styles.mainTitle}>Mes Tâches</Text>
+            </View>
           </View>
 
           <TouchableOpacity
@@ -1053,7 +1125,59 @@ export default function TaskManagerScreen() {
       </Modal>
 
       {/* ========================================================= */}
-      {/* MODAL 3 : HISTORIQUE DES TÂCHES FAITES                    */}
+      {/* MODAL 3 : EXPORT PDF                                       */}
+      {/* ========================================================= */}
+      <Modal
+        visible={pdfModalVisible}
+        animationType="fade"
+        transparent={true}
+        onRequestClose={() => setPdfModalVisible(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalContent, { maxHeight: '42%' }]}>
+            <View style={styles.modalHeader}>
+              <TouchableOpacity onPress={() => setPdfModalVisible(false)}>
+                <Text style={styles.modalCancel}>Fermer</Text>
+              </TouchableOpacity>
+              <Text style={styles.modalTitle}>Exporter en PDF</Text>
+              <View style={{ width: 50 }} />
+            </View>
+
+            <TouchableOpacity
+              style={styles.pdfOption}
+              onPress={exportCompletedTasksPdf}
+              activeOpacity={0.75}
+            >
+              <View style={[styles.pdfOptionIcon, { backgroundColor: '#34C759' }]}>
+                <Ionicons name="checkmark-done" size={20} color="#FFFFFF" />
+              </View>
+              <View style={styles.pdfOptionText}>
+                <Text style={styles.pdfOptionTitle}>Tâches faites</Text>
+                <Text style={styles.pdfOptionDescription}>Exporter les tâches faites (PDF)</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color="#C7C7CC" />
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.pdfOption}
+              onPress={exportPendingTasksPdf}
+              activeOpacity={0.75}
+            >
+              <View style={[styles.pdfOptionIcon, { backgroundColor: '#FF9500' }]}>
+                <Ionicons name="time-outline" size={20} color="#FFFFFF" />
+              </View>
+              <View style={styles.pdfOptionText}>
+                <Text style={styles.pdfOptionTitle}>Tâches non faites</Text>
+                <Text style={styles.pdfOptionDescription}>Exporter les tâches non faites (PDF)</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color="#C7C7CC" />
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
+      {/* ========================================================= */}
+      {/* MODAL 4 : HISTORIQUE DES TÂCHES FAITES                    */}
       {/* ========================================================= */}
       <Modal
         visible={historyModalVisible}
@@ -1160,6 +1284,53 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: '#000000',
     letterSpacing: -0.5,
+  },
+  headerLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  pdfIconBtn: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 5,
+    elevation: 2,
+  },
+  pdfOption: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 14,
+    padding: 12,
+    marginBottom: 10,
+  },
+  pdfOptionIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 12,
+  },
+  pdfOptionText: {
+    flex: 1,
+  },
+  pdfOptionTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#1C1C1E',
+  },
+  pdfOptionDescription: {
+    fontSize: 13,
+    color: '#8E8E93',
+    marginTop: 2,
   },
   historyIconBtn: {
     width: 42,
